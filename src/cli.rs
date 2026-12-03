@@ -4,7 +4,7 @@ use std::path::PathBuf;
 pub enum CliError {
     HelpInterrupted,
     MultipleOutDirs,
-    NoOutDirs,
+    NoOutDir,
     NoInDirs,
 }
 
@@ -76,7 +76,7 @@ impl Args {
         }
 
         if out_dirs_count == 0 {
-            return Err(CliError::NoOutDirs);
+            return Err(CliError::NoOutDir);
         }
 
         if out_dirs_count > 1 {
@@ -112,5 +112,42 @@ mod tests {
     fn test_no_args() {
         let args = Args::from_str("");
         assert_eq!(args, Err(CliError::HelpInterrupted))
+    }
+
+    #[test]
+    fn test_no_in_dirs() {
+        let args = Args::from_str("-o out");
+        assert_eq!(args, Err(CliError::NoInDirs))
+    }
+
+    #[test]
+    fn test_no_out_dir() {
+        let args = Args::from_str("-i in");
+        assert_eq!(args, Err(CliError::NoOutDir))
+    }
+
+    #[test]
+    fn test_multiple_out_dirs() {
+        let args = Args::from_str("-i in1 in 2 -o out1 out2");
+        assert_eq!(args, Err(CliError::MultipleOutDirs));
+
+        let args = Args::from_str("-i in1 in 2 -o out1 -o out2");
+        assert_eq!(args, Err(CliError::MultipleOutDirs));
+
+        let args = Args::from_str("-i in1 -o out1 -i in2 -o out2");
+        assert_eq!(args, Err(CliError::MultipleOutDirs));
+    }
+
+    #[test]
+    fn test_valid_args() {
+        let args = Args::from_str("-i in1 -o out -i in2");
+        assert_eq!(
+            args,
+            Ok(Args {
+                in_dirs: vec!["in1".into(), "in2".into()],
+                out_dir: "out".into(),
+                preset: "my-preset"
+            })
+        )
     }
 }
