@@ -6,7 +6,7 @@ fn main() {
 
     if let Ok(args) = args {
         for dir in args.in_dirs {
-            println!("{dir:?}");
+            println!("watching {dir:?}...");
 
             if let Err(err) = watch::watch_dir(dir) {
                 eprintln!("{err:?}");
