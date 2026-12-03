@@ -1,0 +1,9 @@
+[package]
+name = "obs-hb"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+log = "0.4.35"
+notify = "9.0.0"
+simple-log = "2.4.0"
