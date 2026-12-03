@@ -6,13 +6,21 @@ pub enum CliError {
     MultipleOutDirs,
     NoOutDir,
     NoInDirs,
+    NoPreset,
+    MultiplePresets,
+}
+
+enum NextToken {
+    InDir,
+    OutDir,
+    Preset,
 }
 
 #[derive(Debug, PartialEq)]
 pub struct Args {
     pub in_dirs: Vec<PathBuf>,
     pub out_dir: PathBuf,
-    pub preset: &'static str, // Passed to HandBrake as is
+    pub preset: String, // Passed to HandBrake as is
 }
 
 impl Args {
@@ -33,12 +41,13 @@ impl Args {
 
         let mut in_dirs: Vec<PathBuf> = Vec::with_capacity(1);
         let mut out_dir: PathBuf = PathBuf::new();
+        let mut preset = String::with_capacity(10);
 
         let mut in_dirs_count = 0;
         let mut out_dirs_count = 0;
+        let mut preset_count = 0;
 
-        let mut is_in_dir = false;
-        let mut is_out_dir = false;
+        let mut next_token = NextToken::InDir;
 
         if args.len() == 0 {
             print_help();
@@ -51,23 +60,23 @@ impl Args {
                     print_help();
                     return Err(CliError::HelpInterrupted);
                 }
-                "-i" => {
-                    is_in_dir = true;
-                    is_out_dir = false;
-                }
-                "-o" => {
-                    is_out_dir = true;
-                    is_in_dir = false
-                }
-                _ => {
-                    if is_in_dir {
+                "-i" => next_token = NextToken::InDir,
+                "-o" => next_token = NextToken::OutDir,
+                "-p" => next_token = NextToken::Preset,
+                _ => match next_token {
+                    NextToken::InDir => {
                         in_dirs.push(arg.into());
                         in_dirs_count += 1;
-                    } else if is_out_dir {
+                    }
+                    NextToken::OutDir => {
                         out_dir = arg.into();
                         out_dirs_count += 1;
                     }
-                }
+                    NextToken::Preset => {
+                        preset = arg;
+                        preset_count += 1;
+                    }
+                },
             }
         }
 
@@ -83,10 +92,18 @@ impl Args {
             return Err(CliError::MultipleOutDirs);
         }
 
+        if preset_count == 0 {
+            return Err(CliError::NoPreset);
+        }
+
+        if preset_count > 1 {
+            return Err(CliError::MultiplePresets);
+        }
+
         Ok(Self {
             in_dirs,
             out_dir,
-            preset: "my-preset",
+            preset,
         })
     }
 }
@@ -94,7 +111,7 @@ impl Args {
 fn print_help() {
     println!(
         r#"Usage:
-obs-hb -i <PATH(S)> -o <PATH> -p <PRESET>
+obs-hb <PATH(S)> -o <PATH> -p <PRESET>
 
 -h --help This message
 -i        Input directory(ies), whitespace-separated
@@ -128,10 +145,10 @@ mod tests {
 
     #[test]
     fn test_multiple_out_dirs() {
-        let args = Args::from_str("-i in1 in 2 -o out1 out2");
+        let args = Args::from_str("-i in 2 -o out1 out2");
         assert_eq!(args, Err(CliError::MultipleOutDirs));
 
-        let args = Args::from_str("-i in1 in 2 -o out1 -o out2");
+        let args = Args::from_str("-i in 2 -o out1 -o out2");
         assert_eq!(args, Err(CliError::MultipleOutDirs));
 
         let args = Args::from_str("-i in1 -o out1 -i in2 -o out2");
@@ -139,15 +156,43 @@ mod tests {
     }
 
     #[test]
+    fn test_no_preset() {
+        let args = Args::from_str("-i in -o out");
+        assert_eq!(args, Err(CliError::NoPreset))
+    }
+
+    #[test]
+    fn test_multiple_presets() {
+        let args = Args::from_str("-i in 2 -o out -p preset 1 preset2");
+        assert_eq!(args, Err(CliError::MultiplePresets));
+
+        let args = Args::from_str("-i in 2 -o out -p preset1 -p preset2");
+        assert_eq!(args, Err(CliError::MultiplePresets));
+
+        let args = Args::from_str("-i in 2 -p preset1 -o out -p preset2");
+        assert_eq!(args, Err(CliError::MultiplePresets));
+    }
+
+    #[test]
     fn test_valid_args() {
-        let args = Args::from_str("-i in1 -o out -i in2");
+        let args = Args::from_str("-i in1 -o out -i in2 -p my-preset");
         assert_eq!(
             args,
             Ok(Args {
                 in_dirs: vec!["in1".into(), "in2".into()],
                 out_dir: "out".into(),
-                preset: "my-preset"
+                preset: "my-preset".into()
             })
-        )
+        );
+
+        let args = Args::from_str("in1 -o out -i in2 -p my-preset");
+        assert_eq!(
+            args,
+            Ok(Args {
+                in_dirs: vec!["in1".into(), "in2".into()],
+                out_dir: "out".into(),
+                preset: "my-preset".into()
+            })
+        );
     }
 }
