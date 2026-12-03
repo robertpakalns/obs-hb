@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum CliError {
     HelpInterrupted,
     MultipleOutDirs,
@@ -8,7 +8,7 @@ pub enum CliError {
     NoInDirs,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Args {
     pub in_dirs: Vec<PathBuf>,
     pub out_dir: PathBuf,
@@ -20,6 +20,12 @@ impl Args {
         let args = std::env::args().skip(1);
 
         Self::parse(args)
+    }
+
+    pub fn from_str(str: &str) -> Result<Self, CliError> {
+        let args: Vec<String> = str.split_whitespace().map(String::from).collect();
+
+        Self::parse(args.into_iter())
     }
 
     fn parse<I: Iterator<Item = String> + ExactSizeIterator>(args: I) -> Result<Self, CliError> {
@@ -98,10 +104,13 @@ obs-hb -i <PATH(S)> -o <PATH> -p <PRESET>
     );
 }
 
-// #[cfg(test)]
-// mod tests {
-//     use super::{Args, CliError};
-//
-//     #[test]
-//     fn test_no_args() {}
-// }
+#[cfg(test)]
+mod tests {
+    use super::{Args, CliError};
+
+    #[test]
+    fn test_no_args() {
+        let args = Args::from_str("");
+        assert_eq!(args, Err(CliError::HelpInterrupted))
+    }
+}
