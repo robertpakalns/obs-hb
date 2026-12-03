@@ -175,24 +175,19 @@ mod tests {
 
     #[test]
     fn test_valid_args() {
+        let expected = Ok(Args {
+            in_dirs: vec!["in1".into(), "in2".into()],
+            out_dir: "out".into(),
+            preset: "my-preset".into(),
+        });
+
         let args = Args::from_str("-i in1 -o out -i in2 -p my-preset");
-        assert_eq!(
-            args,
-            Ok(Args {
-                in_dirs: vec!["in1".into(), "in2".into()],
-                out_dir: "out".into(),
-                preset: "my-preset".into()
-            })
-        );
+        assert_eq!(args, expected);
 
         let args = Args::from_str("in1 -o out -i in2 -p my-preset");
-        assert_eq!(
-            args,
-            Ok(Args {
-                in_dirs: vec!["in1".into(), "in2".into()],
-                out_dir: "out".into(),
-                preset: "my-preset".into()
-            })
-        );
+        assert_eq!(args, expected);
+
+        let args = Args::from_str("in1 in2 -o out -p my-preset");
+        assert_eq!(args, expected);
     }
 }
