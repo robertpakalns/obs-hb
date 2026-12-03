@@ -3,12 +3,15 @@ use std::path::PathBuf;
 #[derive(Debug)]
 pub enum CliError {
     HelpInterrupted,
+    MultipleOutDirs,
+    NoOutDirs,
+    NoInDirs,
 }
 
 #[derive(Debug)]
 pub struct Args {
     pub in_dirs: Vec<PathBuf>,
-    pub out_dirs: Vec<PathBuf>,
+    pub out_dir: PathBuf,
     pub preset: &'static str, // Passed to HandBrake as is
 }
 
@@ -17,7 +20,10 @@ impl Args {
         let mut args = std::env::args().skip(1);
 
         let mut in_dirs: Vec<PathBuf> = Vec::with_capacity(1);
-        let mut out_dirs: Vec<PathBuf> = Vec::with_capacity(1);
+        let mut out_dir: PathBuf = PathBuf::new();
+
+        let mut in_dirs_count = 0;
+        let mut out_dirs_count = 0;
 
         let mut is_in_dir = false;
         let mut is_out_dir = false;
@@ -44,16 +50,30 @@ impl Args {
                 _ => {
                     if is_in_dir {
                         in_dirs.push(arg.into());
+                        in_dirs_count += 1;
                     } else if is_out_dir {
-                        out_dirs.push(arg.into());
+                        out_dir = arg.into();
+                        out_dirs_count += 1;
                     }
                 }
             }
         }
 
+        if in_dirs_count == 0 {
+            return Err(CliError::NoInDirs);
+        }
+
+        if out_dirs_count == 0 {
+            return Err(CliError::NoOutDirs);
+        }
+
+        if out_dirs_count > 1 {
+            return Err(CliError::MultipleOutDirs);
+        }
+
         Ok(Self {
             in_dirs,
-            out_dirs,
+            out_dir,
             preset: "my-preset",
         })
     }
@@ -62,9 +82,9 @@ impl Args {
 fn print_help() {
     println!(
         r#"Usage:
-obs-hb -i <PATH> -o <PATH> -p <PRESET>
+obs-hb -i <PATH(S)> -o <PATH> -p <PRESET>
 
--h --help This page
+-h --help This message
 -i        Input directory(ies), whitespace-separated
 -o        Output directory
 -p        HandBrakeCLI preset
