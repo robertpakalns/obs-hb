@@ -16,8 +16,14 @@ pub struct Args {
 }
 
 impl Args {
-    pub fn new() -> Result<Self, CliError> {
-        let mut args = std::env::args().skip(1);
+    pub fn from_env() -> Result<Self, CliError> {
+        let args = std::env::args().skip(1);
+
+        Self::parse(args)
+    }
+
+    fn parse<I: Iterator<Item = String> + ExactSizeIterator>(args: I) -> Result<Self, CliError> {
+        let args = args.into_iter();
 
         let mut in_dirs: Vec<PathBuf> = Vec::with_capacity(1);
         let mut out_dir: PathBuf = PathBuf::new();
@@ -33,7 +39,7 @@ impl Args {
             return Err(CliError::HelpInterrupted);
         }
 
-        while let Some(arg) = args.next() {
+        for arg in args {
             match arg.as_str() {
                 "-h" => {
                     print_help();
@@ -91,3 +97,11 @@ obs-hb -i <PATH(S)> -o <PATH> -p <PRESET>
         "#
     );
 }
+
+// #[cfg(test)]
+// mod tests {
+//     use super::{Args, CliError};
+//
+//     #[test]
+//     fn test_no_args() {}
+// }
