@@ -1,12 +1,15 @@
 use std::{path::PathBuf, sync::mpsc};
 
-use notify::{ErrorKind, RecursiveMode, Watcher, recommended_watcher};
+use notify::{
+    ErrorKind, EventKind, RecursiveMode, Watcher, event::CreateKind, recommended_watcher,
+};
 
 #[derive(Debug)]
 pub enum WatchError {
     RecommendedWatcherFail,
     WatchFail,
     PathNotFound,
+    EventFail,
 }
 
 pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
@@ -22,7 +25,16 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
         })?;
 
     for event in rx {
-        println!("{event:?}");
+        if let Ok(event) = event {
+            if event.kind == EventKind::Create(CreateKind::File) {
+                for path in event.paths {
+                    println!("file created: {path:?}");
+                }
+            }
+        } else {
+            // WatchError::EventFail
+            // log
+        }
     }
 
     Ok(())
