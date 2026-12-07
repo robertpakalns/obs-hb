@@ -12,5 +12,7 @@ fn main() {
                 eprintln!("{err:?}");
             };
         }
+    } else {
+        eprintln!("err");
     }
 }

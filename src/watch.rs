@@ -3,7 +3,12 @@ use notify::{
     event::{CreateKind, ModifyKind},
     recommended_watcher,
 };
-use std::{path::PathBuf, sync::mpsc};
+use std::{
+    fs::OpenOptions,
+    os::windows::fs::OpenOptionsExt,
+    path::{Path, PathBuf},
+    sync::mpsc,
+};
 
 #[derive(Debug)]
 pub enum WatchError {
@@ -12,6 +17,23 @@ pub enum WatchError {
     PathNotFound,
     EventFail,
 }
+
+const ERROR_SHARING_VIOLATION: i32 = 32;
+const ERROR_LOCK_VIOLATION: i32 = 33;
+
+#[cfg(target_os = "windows")]
+fn is_free(path: &Path) -> std::io::Result<bool> {
+    match OpenOptions::new().read(true).share_mode(0).open(path) {
+        Ok(_) => Ok(true),
+        Err(e) => match e.raw_os_error() {
+            Some(ERROR_SHARING_VIOLATION) | Some(ERROR_LOCK_VIOLATION) => Ok(false),
+            _ => Err(e),
+        },
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn is_free(path: &Path) -> std::io::Result<bool> {}
 
 pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
@@ -26,8 +48,6 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
         })?;
 
     for event in rx {
-        println!("{event:?}");
-
         if let Ok(event) = event {
             match event.kind {
                 EventKind::Create(CreateKind::File) => {
@@ -37,7 +57,21 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
                 }
                 EventKind::Modify(ModifyKind::Any) => {
                     for path in event.paths {
-                        println!("file modified: {path:?}. trying to access...");
+                        // log "file modified; trying to access..."
+
+                        match is_free(&path) {
+                            Ok(is_free) => {
+                                if is_free == true {
+                                    // log "file is accessible"
+                                    println!("it's free!");
+                                } else {
+                                    // log "file is not accessible yet"
+                                }
+                            }
+                            Err(err) => {
+                                eprintln!("{err}");
+                            }
+                        }
                     }
                 }
                 _ => {}
