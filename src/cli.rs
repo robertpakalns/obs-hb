@@ -8,12 +8,14 @@ pub enum CliError {
     NoInDirs,
     NoPreset,
     MultiplePresets,
+    MultiplePresetImports,
 }
 
 enum NextToken {
     InDir,
     OutDir,
     Preset,
+    PresetImport,
 }
 
 #[derive(Debug, PartialEq)]
@@ -21,6 +23,7 @@ pub struct Args {
     pub in_dirs: Vec<PathBuf>,
     pub out_dir: PathBuf,
     pub preset: String, // Passed to HandBrake as is
+    pub preset_import: Option<PathBuf>,
 }
 
 impl Args {
@@ -41,11 +44,13 @@ impl Args {
 
         let mut in_dirs: Vec<PathBuf> = Vec::with_capacity(1);
         let mut out_dir: PathBuf = PathBuf::new();
-        let mut preset = String::with_capacity(10);
+        let mut preset = String::with_capacity(30);
+        let mut preset_import: Option<PathBuf> = None;
 
         let mut in_dirs_count = 0;
         let mut out_dirs_count = 0;
         let mut preset_count = 0;
+        let mut preset_import_count = 0;
 
         let mut next_token = NextToken::InDir;
 
@@ -56,13 +61,14 @@ impl Args {
 
         for arg in args {
             match arg.as_str() {
-                "-h" => {
+                "-h" | "--help" => {
                     print_help();
                     return Err(CliError::HelpInterrupted);
                 }
-                "-i" => next_token = NextToken::InDir,
-                "-o" => next_token = NextToken::OutDir,
-                "-p" => next_token = NextToken::Preset,
+                "-i" | "--input" => next_token = NextToken::InDir,
+                "-o" | "--output" => next_token = NextToken::OutDir,
+                "-p" | "--preset" => next_token = NextToken::Preset,
+                "-w" | "--with-preset" => next_token = NextToken::PresetImport,
                 _ => match next_token {
                     NextToken::InDir => {
                         in_dirs.push(arg.into());
@@ -73,8 +79,12 @@ impl Args {
                         out_dirs_count += 1;
                     }
                     NextToken::Preset => {
-                        preset = arg;
+                        preset = arg.into();
                         preset_count += 1;
+                    }
+                    NextToken::PresetImport => {
+                        preset_import = Some(arg.into());
+                        preset_import_count += 1;
                     }
                 },
             }
@@ -100,10 +110,15 @@ impl Args {
             return Err(CliError::MultiplePresets);
         }
 
+        if preset_import_count > 1 {
+            return Err(CliError::MultiplePresetImports);
+        }
+
         Ok(Self {
             in_dirs,
             out_dir,
             preset,
+            preset_import,
         })
     }
 }
@@ -113,10 +128,11 @@ fn print_help() {
         r#"Usage:
 obs-hb <PATH(S)> -o <PATH> -p <PRESET>
 
--h --help This message
--i        Input directory(ies), whitespace-separated
--o        Output directory
--p        HandBrakeCLI preset
+-h --help         This message
+-i --input        Input directory(ies), whitespace-separated
+-o --output       Output directory
+-p --preset       HandBrakeCLI preset
+-w --with-preset  HandBrakeCLI preset import file
         "#
     );
 }

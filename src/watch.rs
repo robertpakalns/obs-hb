@@ -7,6 +7,7 @@ use std::{
     fs::OpenOptions,
     os::windows::fs::OpenOptionsExt,
     path::{Path, PathBuf},
+    process::Command,
     sync::mpsc,
 };
 
@@ -75,6 +76,8 @@ fn process_event(event: notify::Event) {
                         if is_free == true {
                             // log "file is accessible"
                             println!("it's free!");
+
+                            // process_file(&path);
                         } else {
                             // log "file is not accessible yet"
                         }
@@ -88,3 +91,7 @@ fn process_event(event: notify::Event) {
         _ => {}
     }
 }
+
+// fn process_file(in_path: &Path, out_path: &Path, preset: String) {
+//     Command::new("where").arg("HandBrakeCLI").spawn().unwrap();
+// }
