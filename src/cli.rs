@@ -150,13 +150,19 @@ mod tests {
     #[test]
     fn test_no_in_dirs() {
         let args = Args::from_str("-o out");
-        assert_eq!(args, Err(CliError::NoInDirs))
+        assert_eq!(args, Err(CliError::NoInDirs));
+
+        let args = Args::from_str("--output out");
+        assert_eq!(args, Err(CliError::NoInDirs));
     }
 
     #[test]
     fn test_no_out_dir() {
         let args = Args::from_str("-i in");
-        assert_eq!(args, Err(CliError::NoOutDir))
+        assert_eq!(args, Err(CliError::NoOutDir));
+
+        let args = Args::from_str("--input in");
+        assert_eq!(args, Err(CliError::NoOutDir));
     }
 
     #[test]
@@ -168,6 +174,9 @@ mod tests {
         assert_eq!(args, Err(CliError::MultipleOutDirs));
 
         let args = Args::from_str("-i in1 -o out1 -i in2 -o out2");
+        assert_eq!(args, Err(CliError::MultipleOutDirs));
+
+        let args = Args::from_str("-i in1 -o out1 -i in2 --output out2");
         assert_eq!(args, Err(CliError::MultipleOutDirs));
     }
 
@@ -187,6 +196,9 @@ mod tests {
 
         let args = Args::from_str("-i in 2 -p preset1 -o out -p preset2");
         assert_eq!(args, Err(CliError::MultiplePresets));
+
+        let args = Args::from_str("-i in 2 -p preset1 -o out --preset preset2");
+        assert_eq!(args, Err(CliError::MultiplePresets));
     }
 
     #[test]
@@ -195,6 +207,7 @@ mod tests {
             in_dirs: vec!["in1".into(), "in2".into()],
             out_dir: "out".into(),
             preset: "my-preset".into(),
+            preset_import: None,
         });
 
         let args = Args::from_str("-i in1 -o out -i in2 -p my-preset");
@@ -204,6 +217,21 @@ mod tests {
         assert_eq!(args, expected);
 
         let args = Args::from_str("in1 in2 -o out -p my-preset");
+        assert_eq!(args, expected);
+
+        let expected = Ok(Args {
+            in_dirs: vec!["in1".into(), "in2".into()],
+            out_dir: "out".into(),
+            preset: "my-preset".into(),
+            preset_import: Some("my-preset.json".into()),
+        });
+
+        let args = Args::from_str("-i in1 -o out -i in2 -p my-preset -w my-preset.json");
+        assert_eq!(args, expected);
+
+        let args = Args::from_str(
+            "-i in1 --output out --input in2 --preset my-preset --with-preset my-preset.json",
+        );
         assert_eq!(args, expected);
     }
 }
