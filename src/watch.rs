@@ -49,33 +49,7 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
 
     for event in rx {
         if let Ok(event) = event {
-            match event.kind {
-                EventKind::Create(CreateKind::File) => {
-                    for path in event.paths {
-                        println!("file created: {path:?}");
-                    }
-                }
-                EventKind::Modify(ModifyKind::Any) => {
-                    for path in event.paths {
-                        // log "file modified; trying to access..."
-
-                        match is_free(&path) {
-                            Ok(is_free) => {
-                                if is_free == true {
-                                    // log "file is accessible"
-                                    println!("it's free!");
-                                } else {
-                                    // log "file is not accessible yet"
-                                }
-                            }
-                            Err(err) => {
-                                eprintln!("{err}");
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            }
+            process_event(event);
         } else {
             // WatchError::EventFail
             // log
@@ -83,4 +57,34 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
     }
 
     Ok(())
+}
+
+fn process_event(event: notify::Event) {
+    match event.kind {
+        EventKind::Create(CreateKind::File) => {
+            for path in event.paths {
+                println!("file created: {path:?}");
+            }
+        }
+        EventKind::Modify(ModifyKind::Any) => {
+            for path in event.paths {
+                // log "file modified; trying to access..."
+
+                match is_free(&path) {
+                    Ok(is_free) => {
+                        if is_free == true {
+                            // log "file is accessible"
+                            println!("it's free!");
+                        } else {
+                            // log "file is not accessible yet"
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("{err}");
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
 }
