@@ -7,9 +7,10 @@ use std::{
     fs::OpenOptions,
     os::windows::fs::OpenOptionsExt,
     path::{Path, PathBuf},
-    process::Command,
     sync::mpsc,
 };
+
+use crate::{cli::Args, handbrake::process_file};
 
 #[derive(Debug)]
 pub enum WatchError {
@@ -36,7 +37,7 @@ fn is_free(path: &Path) -> std::io::Result<bool> {
 #[cfg(target_os = "linux")]
 fn is_free(path: &Path) -> std::io::Result<bool> {}
 
-pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
+pub fn watch_dir(path: &PathBuf, args: &Args) -> Result<(), WatchError> {
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
 
     let mut watcher = recommended_watcher(tx).map_err(|_| WatchError::RecommendedWatcherFail)?;
@@ -50,7 +51,7 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
 
     for event in rx {
         if let Ok(event) = event {
-            process_event(event);
+            process_event(event, args);
         } else {
             // WatchError::EventFail
             // log
@@ -60,7 +61,7 @@ pub fn watch_dir(path: PathBuf) -> Result<(), WatchError> {
     Ok(())
 }
 
-fn process_event(event: notify::Event) {
+fn process_event(event: notify::Event, args: &Args) {
     match event.kind {
         EventKind::Create(CreateKind::File) => {
             for path in event.paths {
@@ -76,8 +77,7 @@ fn process_event(event: notify::Event) {
                         if is_free == true {
                             // log "file is accessible"
                             println!("it's free!");
-
-                            // process_file(&path);
+                            process_file(args);
                         } else {
                             // log "file is not accessible yet"
                         }
@@ -91,7 +91,3 @@ fn process_event(event: notify::Event) {
         _ => {}
     }
 }
-
-// fn process_file(in_path: &Path, out_path: &Path, preset: String) {
-//     Command::new("where").arg("HandBrakeCLI").spawn().unwrap();
-// }
