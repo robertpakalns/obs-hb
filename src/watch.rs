@@ -57,6 +57,10 @@ fn process_event(event: notify::Event, args: &Args) {
         for path in event.paths {
             // log "file modified; trying to access..."
 
+            if !path.is_file() {
+                continue;
+            }
+
             match is_free(&path) {
                 Ok(is_free) => {
                     if is_free {
