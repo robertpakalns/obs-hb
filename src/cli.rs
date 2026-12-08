@@ -6,7 +6,6 @@ pub enum CliError {
     MultipleOutDirs,
     NoOutDir,
     NoInDirs,
-    NoPreset,
     MultiplePresets,
     MultiplePresetImports,
 }
@@ -22,8 +21,8 @@ enum NextToken {
 pub struct Args {
     pub in_dirs: Vec<PathBuf>,
     pub out_dir: PathBuf,
-    pub preset: String, // Passed to HandBrake as is
-    pub preset_import: Option<PathBuf>,
+    pub preset: Option<String>,         // Passed to HandBrake as is
+    pub preset_import: Option<PathBuf>, // Passed to HandBrake as is
 }
 
 impl Args {
@@ -33,6 +32,8 @@ impl Args {
         Self::parse(args)
     }
 
+    /// Used for tests
+    #[allow(dead_code)]
     pub fn from_str(str: &str) -> Result<Self, CliError> {
         let args: Vec<String> = str.split_whitespace().map(String::from).collect();
 
@@ -44,7 +45,7 @@ impl Args {
 
         let mut in_dirs: Vec<PathBuf> = Vec::with_capacity(1);
         let mut out_dir: PathBuf = PathBuf::new();
-        let mut preset = String::with_capacity(30);
+        let mut preset: Option<String> = None;
         let mut preset_import: Option<PathBuf> = None;
 
         let mut in_dirs_count = 0;
@@ -79,7 +80,7 @@ impl Args {
                         out_dirs_count += 1;
                     }
                     NextToken::Preset => {
-                        preset = arg.into();
+                        preset = Some(arg.into());
                         preset_count += 1;
                     }
                     NextToken::PresetImport => {
@@ -100,10 +101,6 @@ impl Args {
 
         if out_dirs_count > 1 {
             return Err(CliError::MultipleOutDirs);
-        }
-
-        if preset_count == 0 {
-            return Err(CliError::NoPreset);
         }
 
         if preset_count > 1 {
@@ -181,12 +178,6 @@ mod tests {
     }
 
     #[test]
-    fn test_no_preset() {
-        let args = Args::from_str("-i in -o out");
-        assert_eq!(args, Err(CliError::NoPreset))
-    }
-
-    #[test]
     fn test_multiple_presets() {
         let args = Args::from_str("-i in 2 -o out -p preset 1 preset2");
         assert_eq!(args, Err(CliError::MultiplePresets));
@@ -206,7 +197,7 @@ mod tests {
         let expected = Ok(Args {
             in_dirs: vec!["in1".into(), "in2".into()],
             out_dir: "out".into(),
-            preset: "my-preset".into(),
+            preset: Some("my-preset".into()),
             preset_import: None,
         });
 
@@ -222,7 +213,7 @@ mod tests {
         let expected = Ok(Args {
             in_dirs: vec!["in1".into(), "in2".into()],
             out_dir: "out".into(),
-            preset: "my-preset".into(),
+            preset: Some("my-preset".into()),
             preset_import: Some("my-preset.json".into()),
         });
 
