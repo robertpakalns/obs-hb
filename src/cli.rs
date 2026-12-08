@@ -123,13 +123,14 @@ impl Args {
 fn print_help() {
     println!(
         r#"Usage:
-obs-hb <PATH(S)> -o <PATH> -p <PRESET>
+obs-hb [OPTIONS] <PATH(S)>
 
--h --help         This message
--i --input        Input directory(ies), whitespace-separated
--o --output       Output directory
--p --preset       HandBrakeCLI preset
--w --with-preset  HandBrakeCLI preset import file
+Options:
+-h, --help           Show this help message
+-i, --input          Input directory(ies), whitespace-separated (required)
+-o, --output <PATH>  Output directory (required)
+-p, --preset <NAME>  HandBrakeCLI preset (optional)
+-w, --with-preset    HandBrakeCLI preset import file (optional)
         "#
     );
 }
