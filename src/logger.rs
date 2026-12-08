@@ -1,4 +1,4 @@
-use std::{env, fs, path::PathBuf};
+use std::{env, fs, io::Write, path::PathBuf};
 
 const APP_NAME: &str = "obs-hb";
 
@@ -27,6 +27,14 @@ fn log_file() -> Result<PathBuf, LogError> {}
 
 pub fn init_logging() -> Result<(), LogError> {
     let log_file = log_file()?;
+
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_file)
+        .map_err(|_| LogError::LogInit)?;
+
+    writeln!(file).map_err(|_| LogError::LogInit)?;
 
     let config = simple_log::LogConfigBuilder::builder()
         .path(log_file.to_string_lossy().into_owned())
