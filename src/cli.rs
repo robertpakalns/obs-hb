@@ -80,7 +80,7 @@ impl Args {
                         out_dirs_count += 1;
                     }
                     NextToken::Preset => {
-                        preset = Some(arg.into());
+                        preset = Some(arg);
                         preset_count += 1;
                     }
                     NextToken::PresetImport => {

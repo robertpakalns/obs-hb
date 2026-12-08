@@ -1,14 +1,7 @@
 use notify::{
-    ErrorKind, EventKind, RecursiveMode, Watcher,
-    event::{CreateKind, ModifyKind},
-    recommended_watcher,
+    ErrorKind, EventKind, RecursiveMode, Watcher, event::ModifyKind, recommended_watcher,
 };
-use std::{
-    fs::OpenOptions,
-    os::windows::fs::OpenOptionsExt,
-    path::{Path, PathBuf},
-    sync::mpsc,
-};
+use std::{fs::OpenOptions, os::windows::fs::OpenOptionsExt, path::Path, sync::mpsc};
 
 use crate::{cli::Args, handbrake::process_file};
 
@@ -17,7 +10,6 @@ pub enum WatchError {
     RecommendedWatcherFail,
     WatchFail,
     PathNotFound,
-    EventFail,
 }
 
 const ERROR_SHARING_VIOLATION: i32 = 32;
@@ -37,13 +29,13 @@ fn is_free(path: &Path) -> std::io::Result<bool> {
 #[cfg(target_os = "linux")]
 fn is_free(path: &Path) -> std::io::Result<bool> {}
 
-pub fn watch_dir(path: &PathBuf, args: &Args) -> Result<(), WatchError> {
+pub fn watch_dir(path: &Path, args: &Args) -> Result<(), WatchError> {
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
 
     let mut watcher = recommended_watcher(tx).map_err(|_| WatchError::RecommendedWatcherFail)?;
 
     watcher
-        .watch(&path, RecursiveMode::NonRecursive)
+        .watch(path, RecursiveMode::NonRecursive)
         .map_err(|err| match err.kind {
             ErrorKind::PathNotFound => WatchError::PathNotFound,
             _ => WatchError::WatchFail,
@@ -53,7 +45,6 @@ pub fn watch_dir(path: &PathBuf, args: &Args) -> Result<(), WatchError> {
         if let Ok(event) = event {
             process_event(event, args);
         } else {
-            // WatchError::EventFail
             // log
         }
     }
@@ -62,31 +53,23 @@ pub fn watch_dir(path: &PathBuf, args: &Args) -> Result<(), WatchError> {
 }
 
 fn process_event(event: notify::Event, args: &Args) {
-    match event.kind {
-        EventKind::Create(CreateKind::File) => {
-            for path in event.paths {
-                println!("file created: {path:?}");
-            }
-        }
-        EventKind::Modify(ModifyKind::Any) => {
-            for path in event.paths {
-                // log "file modified; trying to access..."
+    if let EventKind::Modify(ModifyKind::Any) = event.kind {
+        for path in event.paths {
+            // log "file modified; trying to access..."
 
-                match is_free(&path) {
-                    Ok(is_free) => {
-                        if is_free == true {
-                            // log "file is accessible"
-                            process_file(&path, args);
-                        } else {
-                            // log "file is not accessible yet"
-                        }
+            match is_free(&path) {
+                Ok(is_free) => {
+                    if is_free {
+                        // log "file is accessible"
+                        process_file(&path, args);
+                    } else {
+                        // log "file is not accessible yet"
                     }
-                    Err(err) => {
-                        eprintln!("{err}");
-                    }
+                }
+                Err(err) => {
+                    eprintln!("{err}");
                 }
             }
         }
-        _ => {}
     }
 }
