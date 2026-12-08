@@ -27,7 +27,7 @@ OBS produces big video files which are difficult to share. HandBrake is a video 
 - Keep the original file
 
 CLI commands
-`obs-comp -i <in-dir1, in-dir2...> -o <out-dir> -p <HandBrake preset>`
+`obs-hb -i <in-dir1, in-dir2...> -o <out-dir> -p <HandBrake preset>`
 
 ## Tech Stack
 
@@ -47,4 +47,4 @@ The utility will record what it has done with the files, for example:
 
 It will include enough information about the video files. It will also log any encountered error.
 
-It will create only one file at `%LOCALAPPDATA%/obs-comp` (Windows).
+It will create only one file at `%LOCALAPPDATA%/obs-hb` (Windows).
