@@ -8,12 +8,12 @@ use crate::cli::Args;
 
 pub fn process_file(file: &PathBuf, args: &Args) {
     if let Err(err) = create_dir_all(&args.out_dir) {
-        eprintln!("Failed to create output directory: {err}");
+        log::error!("Failed to create output directory: {err}");
         return;
     }
 
     let Some(filename) = file.file_name() else {
-        eprintln!("Invalid file path: {}", file.display());
+        log::error!("Invalid file path: {}", file.display());
         return;
     };
 
@@ -21,7 +21,7 @@ pub fn process_file(file: &PathBuf, args: &Args) {
     let out_path = args.out_dir.join(filename);
 
     let mut cmd = Command::new("HandBrakeCLI");
-    cmd.arg("-i").arg(file).arg("-o").arg(out_path);
+    cmd.arg("-i").arg(file).arg("-o").arg(&out_path);
 
     if let Some(preset) = &args.preset {
         cmd.arg("--preset").arg(preset);
@@ -33,12 +33,7 @@ pub fn process_file(file: &PathBuf, args: &Args) {
     }
 
     match cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-        Ok(_) => {
-            // log file process success
-        }
-        Err(err) => {
-            // log file process failure
-            eprintln!("{err}")
-        }
+        Ok(_) => log::info!("Processed successfully: {}", out_path.display()),
+        Err(err) => log::error!("Error while running HandBrakeCLI: {err}"),
     };
 }

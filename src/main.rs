@@ -13,13 +13,14 @@ fn main() {
 
     if let Ok(args) = args {
         for dir in &args.in_dirs {
-            println!("Watching {dir:?}...");
+            log::info!("Watching {dir:?}...");
 
             if let Err(err) = watch::watch_dir(dir, &args) {
-                eprintln!("{err:?}");
+                log::error!("Error while watcing dir {dir:?}: {err:?}");
             };
         }
     } else {
-        eprintln!("err");
+        println!("Error while running obs-hb");
+        // Explain CliError variants
     }
 }

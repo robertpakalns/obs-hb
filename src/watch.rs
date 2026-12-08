@@ -66,9 +66,7 @@ fn process_event(event: notify::Event, args: &Args) {
                         // log "file is not accessible yet"
                     }
                 }
-                Err(err) => {
-                    eprintln!("{err}");
-                }
+                Err(_) => log::info!("{path:?} is not accessible yet"),
             }
         }
     }
