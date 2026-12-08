@@ -16,13 +16,19 @@ pub fn process_file(file: &PathBuf, args: &Args) {
     let filename = filename.to_string_lossy().into_owned();
     let out_path = args.out_dir.join(filename);
 
-    match Command::new("HandBrakeCLI")
-        .arg("-i")
-        .arg(file)
-        .arg("-o")
-        .arg(out_path)
-        .spawn()
-    {
+    let mut cmd = Command::new("HandBrakeCLI");
+    cmd.arg("-i").arg(file).arg("-o").arg(out_path);
+
+    if let Some(preset) = &args.preset {
+        cmd.arg("--preset").arg(preset);
+    }
+
+    // Passing preset import without a preset will do nothing
+    if let Some(preset_import) = &args.preset_import {
+        cmd.arg("--preset-import-file").arg(preset_import);
+    }
+
+    match cmd.spawn() {
         Ok(_) => println!("ok"),
         Err(err) => eprintln!("{err}"),
     };
