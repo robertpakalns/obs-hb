@@ -76,7 +76,6 @@ fn process_event(event: notify::Event, args: &Args) {
                     Ok(is_free) => {
                         if is_free == true {
                             // log "file is accessible"
-                            println!("it's free!");
                             process_file(&path, args);
                         } else {
                             // log "file is not accessible yet"

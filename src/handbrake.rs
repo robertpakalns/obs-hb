@@ -1,4 +1,8 @@
-use std::{fs::create_dir_all, path::PathBuf, process::Command};
+use std::{
+    fs::create_dir_all,
+    path::PathBuf,
+    process::{Command, Stdio},
+};
 
 use crate::cli::Args;
 
@@ -28,10 +32,13 @@ pub fn process_file(file: &PathBuf, args: &Args) {
         cmd.arg("--preset-import-file").arg(preset_import);
     }
 
-    match cmd.spawn() {
-        Ok(_) => println!("ok"),
-        Err(err) => eprintln!("{err}"),
+    match cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+        Ok(_) => {
+            // log file process success
+        }
+        Err(err) => {
+            // log file process failure
+            eprintln!("{err}")
+        }
     };
-
-    println!("{args:?}");
 }
