@@ -1,21 +1,21 @@
 use std::{env, fs, path::PathBuf};
 
-const APP_NAME: &'static str = "obs-hb";
+const APP_NAME: &str = "obs-hb";
 
 #[derive(Debug)]
 pub enum LogError {
-    EnvGetError,
-    DirCreateError,
-    LogBuildError,
-    LogInitError,
+    EnvGet,
+    DirCreate,
+    LogBuild,
+    LogInit,
 }
 
 #[cfg(target_os = "windows")]
 fn log_file() -> Result<PathBuf, LogError> {
-    let local_app_data = env::var("LOCALAPPDATA").map_err(|_| LogError::EnvGetError)?;
+    let local_app_data = env::var("LOCALAPPDATA").map_err(|_| LogError::EnvGet)?;
     let log_dir = PathBuf::from(local_app_data).join(APP_NAME);
 
-    fs::create_dir_all(&log_dir).map_err(|_| LogError::DirCreateError)?;
+    fs::create_dir_all(&log_dir).map_err(|_| LogError::DirCreate)?;
 
     let file_name = format!("{APP_NAME}.log");
 
@@ -33,11 +33,11 @@ pub fn init_logging() -> Result<(), LogError> {
         .size(10 * 1024 * 1024)
         .roll_count(5)
         .level("info")
-        .map_err(|_| LogError::LogBuildError)?
+        .map_err(|_| LogError::LogBuild)?
         .output_file()
         .build();
 
-    simple_log::new(config).map_err(|_| LogError::LogInitError)?;
+    simple_log::new(config).map_err(|_| LogError::LogInit)?;
 
     Ok(())
 }

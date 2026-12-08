@@ -1,10 +1,10 @@
 mod cli;
 mod handbrake;
-mod log;
+mod logger;
 mod watch;
 
 fn main() {
-    if let Err(err) = log::init_logging() {
+    if let Err(err) = logger::init_logging() {
         eprintln!("Failed to initialize logging: {err:?}");
         return;
     }
