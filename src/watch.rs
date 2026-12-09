@@ -55,7 +55,7 @@ pub fn watch_dir(path: &Path, args: &Args) -> Result<(), WatchError> {
 fn process_event(event: notify::Event, args: &Args) {
     if let EventKind::Modify(ModifyKind::Any) = event.kind {
         for path in event.paths {
-            // log "file modified; trying to access..."
+            log::info!("{path:?} modified, trying to access...");
 
             if !path.is_file() {
                 continue;
@@ -64,10 +64,10 @@ fn process_event(event: notify::Event, args: &Args) {
             match is_free(&path) {
                 Ok(is_free) => {
                     if is_free {
-                        // log "file is accessible"
+                        log::info!("{path:?} is accessible, trying to process...");
                         process_file(&path, args);
                     } else {
-                        // log "file is not accessible yet"
+                        log::info!("{path:?} is not accessible yet");
                     }
                 }
                 Err(_) => log::info!("{path:?} is not accessible yet"),
