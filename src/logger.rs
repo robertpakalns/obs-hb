@@ -6,7 +6,6 @@ const APP_NAME: &str = "obs-hb";
 pub enum LogError {
     EnvGet,
     DirCreate,
-    LogBuild,
     LogInit,
 }
 
@@ -36,16 +35,12 @@ pub fn init_logging() -> Result<(), LogError> {
 
     writeln!(file).map_err(|_| LogError::LogInit)?;
 
-    let config = simple_log::LogConfigBuilder::builder()
-        .path(log_file.to_string_lossy().into_owned())
-        .size(10 * 1024 * 1024)
-        .roll_count(5)
-        .level("info")
-        .map_err(|_| LogError::LogBuild)?
-        .output_file()
+    let config = simplelog::ConfigBuilder::new()
+        .set_time_format_rfc3339()
         .build();
 
-    simple_log::new(config).map_err(|_| LogError::LogInit)?;
+    simplelog::WriteLogger::init(simplelog::LevelFilter::Info, config, file)
+        .map_err(|_| LogError::LogInit)?;
 
     Ok(())
 }

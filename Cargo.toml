@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 log = { version = "0.4.35", default-features = false }
 notify = { version = "9.0.0", default-features = false }
-simple-log = "2.4.0"
+simplelog = { version = "0.12.2", default-features = false }
 
 [profile.release]
 panic = "abort"
