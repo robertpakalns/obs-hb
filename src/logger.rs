@@ -22,7 +22,21 @@ fn log_file() -> Result<PathBuf, LogError> {
 }
 
 #[cfg(target_os = "linux")]
-fn log_file() -> Result<PathBuf, LogError> {}
+fn log_file() -> Result<PathBuf, LogError> {
+    let state_dir = env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
+        .ok_or(LogError::EnvGet)?;
+
+    let log_dir = state_dir.join(APP_NAME);
+
+    fs::create_dir_all(&log_dir).map_err(|_| LogError::DirCreate)?;
+
+    let file_name = format!("{APP_NAME}.log");
+
+    Ok(log_dir.join(file_name))
+}
 
 pub fn init_logging() -> Result<(), LogError> {
     let log_file = log_file()?;
