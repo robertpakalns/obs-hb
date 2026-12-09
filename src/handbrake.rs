@@ -33,7 +33,11 @@ pub fn process_file(file: &PathBuf, args: &Args) {
     }
 
     match cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-        Ok(_) => log::info!("Processed successfully: {}", out_path.display()),
+        Ok(_) => log::info!(
+            "{} was processed successfully: {}",
+            file.display(),
+            out_path.display()
+        ),
         Err(err) => log::error!("Error while running HandBrakeCLI: {err}"),
     };
 }

@@ -56,14 +56,14 @@ fn process_event(event: notify::Event, args: &Args) {
                 continue;
             }
 
-            log::info!("{path:?} modified, trying to access...");
+            log::info!("{} was modified, trying to access...", path.display());
 
             match is_free(&path) {
                 Ok(()) => {
-                    log::info!("{path:?} is accessible, trying to process...");
+                    log::info!("{} is accessible, trying to process...", path.display());
                     process_file(&path, args);
                 }
-                Err(_) => log::info!("{path:?} is not accessible yet"),
+                Err(_) => log::info!("{} is not accessible yet", path.display()),
             }
         }
     }

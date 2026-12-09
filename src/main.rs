@@ -13,10 +13,10 @@ fn main() {
 
     if let Ok(args) = args {
         for dir in &args.in_dirs {
-            log::info!("Watching {dir:?}...");
+            log::info!("Watching {}...", dir.display());
 
             if let Err(err) = watch::watch_dir(dir, &args) {
-                log::error!("Error while watcing dir {dir:?}: {err:?}");
+                log::error!("Error while watcing dir {}: {err:?}", dir.display());
             };
         }
     } else {
