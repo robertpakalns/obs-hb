@@ -12,18 +12,13 @@ pub enum WatchError {
     PathNotFound,
 }
 
-const ERROR_SHARING_VIOLATION: i32 = 32;
-const ERROR_LOCK_VIOLATION: i32 = 33;
-
 #[cfg(target_os = "windows")]
-fn is_free(path: &Path) -> std::io::Result<bool> {
-    match OpenOptions::new().read(true).share_mode(0).open(path) {
-        Ok(_) => Ok(true),
-        Err(e) => match e.raw_os_error() {
-            Some(ERROR_SHARING_VIOLATION) | Some(ERROR_LOCK_VIOLATION) => Ok(false),
-            _ => Err(e),
-        },
-    }
+fn is_free(path: &Path) -> std::io::Result<()> {
+    OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(path)
+        .map(|_| ())
 }
 
 #[cfg(target_os = "linux")]
@@ -55,20 +50,16 @@ pub fn watch_dir(path: &Path, args: &Args) -> Result<(), WatchError> {
 fn process_event(event: notify::Event, args: &Args) {
     if let EventKind::Modify(ModifyKind::Any) = event.kind {
         for path in event.paths {
-            log::info!("{path:?} modified, trying to access...");
-
             if !path.is_file() {
                 continue;
             }
 
+            log::info!("{path:?} modified, trying to access...");
+
             match is_free(&path) {
-                Ok(is_free) => {
-                    if is_free {
-                        log::info!("{path:?} is accessible, trying to process...");
-                        process_file(&path, args);
-                    } else {
-                        log::info!("{path:?} is not accessible yet");
-                    }
+                Ok(()) => {
+                    log::info!("{path:?} is accessible, trying to process...");
+                    process_file(&path, args);
                 }
                 Err(_) => log::info!("{path:?} is not accessible yet"),
             }
