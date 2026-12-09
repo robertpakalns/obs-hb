@@ -1,7 +1,9 @@
 use notify::{
     ErrorKind, EventKind, RecursiveMode, Watcher, event::ModifyKind, recommended_watcher,
 };
-use std::{fs::OpenOptions, os::windows::fs::OpenOptionsExt, path::Path, sync::mpsc};
+#[cfg(target_os = "windows")]
+use std::os::windows::fs::OpenOptionsExt;
+use std::{fs::OpenOptions, path::Path, sync::mpsc};
 
 use crate::{cli::Args, handbrake::process_file};
 
